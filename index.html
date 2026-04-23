@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Grupo B · Detectives del caso Nicki</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #050505;
+      --panel: rgba(12,12,14,.90);
+      --panel-2: rgba(20,20,24,.96);
+      --text: #f5f5f5;
+      --muted: #a1a1aa;
+      --green: #00ff66;
+      --green-soft: rgba(0,255,102,.10);
+      --pink: #ff2f92;
+      --blue: #2ea8ff;
+      --yellow: #ffd166;
+      --red: #ff5a5f;
+      --border: rgba(255,255,255,.08);
+      --shadow: 0 12px 40px rgba(0,0,0,.35);
+      --radius: 22px;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    canvas#matrix {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      opacity: .26;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at top center, rgba(16,16,18,.20), rgba(0,0,0,.80));
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 2;
+      width: min(1360px, 96vw);
+      margin: 16px auto 32px;
+      display: grid;
+      grid-template-columns: 250px 1fr 320px;
+      gap: 16px;
+      min-height: calc(100vh - 48px);
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow);
+    }
+
+    .sidebar {
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .brand {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -.04em;
+    }
+
+    .brand span { color: var(--pink); }
+
+    .menu {
+      display: grid;
+      gap: 10px;
+    }
+
+    .menu button {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: .95rem;
+    }
+
+    .menu button.active,
+    .menu button:hover {
+      background: rgba(255,255,255,.05);
+      border-color: var(--border);
+    }
+
+    .menu small {
+      display: block;
+      color: var(--muted);
+      margin-top: 4px;
+      font-size: .78rem;
+    }
+
+    .footer-note {
+      margin-top: auto;
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.5;
+      border-top: 1px solid rgba(255,255,255,.08);
+      padding-top: 14px;
+    }
+
+    .main {
+      padding: 22px;
+      display: grid;
+      gap: 18px;
+      align-content: start;
+    }
+
+    .hero {
+      display: grid;
+      gap: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      border: 1px solid rgba(46,168,255,.35);
+      color: var(--blue);
+      background: rgba(46,168,255,.10);
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: .86rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .title {
+      font-size: clamp(1.8rem, 3vw, 2.7rem);
+      line-height: 1.05;
+      letter-spacing: -.04em;
+    }
+
+    .mission {
+      color: var(--muted);
+      line-height: 1.65;
+      max-width: 900px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+    }
+
+    .grid-two { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; }
+    .grid-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .card h2, .card h3 {
+      margin-bottom: 12px;
+      font-size: 1.03rem;
+    }
+
+    .card p, .card li {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .card strong { color: var(--text); }
+
+    .info-box { display: grid; gap: 10px; }
+
+    .info-item {
+      padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.025);
+      border-radius: 14px;
+    }
+
+    .steps { display: grid; gap: 12px; }
+
+    .step {
+      border-radius: 16px;
+      padding: 14px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.025);
+    }
+
+    .step b { color: var(--blue); }
+
+    .timeline { display: grid; gap: 12px; }
+
+    .event {
+      position: relative;
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      gap: 12px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.02);
+    }
+
+    .event::before {
+      content: "";
+      position: absolute;
+      left: 114px;
+      top: -10px;
+      bottom: -10px;
+      width: 2px;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,.10), transparent);
+      z-index: 0;
+    }
+
+    .event:last-child::before { display: none; }
+
+    .time {
+      position: relative;
+      z-index: 1;
+      color: var(--green);
+      font-weight: 700;
+      font-family: "Courier New", monospace;
+      padding-top: 6px;
+    }
+
+    .event-body { position: relative; z-index: 1; display: grid; gap: 8px; }
+    .event-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .tag {
+      font-size: .76rem;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 6px 10px;
+      width: fit-content;
+      letter-spacing: .02em;
+    }
+
+    .ok { background: rgba(0,255,102,.10); color: var(--green); border: 1px solid rgba(0,255,102,.25); }
+    .warn { background: rgba(255,209,102,.10); color: var(--yellow); border: 1px solid rgba(255,209,102,.25); }
+    .alert { background: rgba(255,90,95,.10); color: var(--red); border: 1px solid rgba(255,90,95,.25); }
+    .blue { background: rgba(46,168,255,.10); color: var(--blue); border: 1px solid rgba(46,168,255,.25); }
+
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 8px;
+      font-size: .92rem;
+    }
+
+    .meta div {
+      background: rgba(255,255,255,.025);
+      border: 1px solid rgba(255,255,255,.05);
+      border-radius: 12px;
+      padding: 10px 12px;
+      color: #d4d4d8;
+    }
+
+    .explain {
+      color: var(--muted);
+      font-size: .93rem;
+      line-height: 1.58;
+    }
+
+    .log-table-wrap {
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.02);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 860px;
+      font-size: .92rem;
+    }
+
+    th, td {
+      padding: 12px 12px;
+      border-bottom: 1px solid rgba(255,255,255,.06);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--blue);
+      background: rgba(46,168,255,.06);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    td { color: #d4d4d8; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+
+    .mono { font-family: "Courier New", monospace; }
+
+    .chart { display: grid; gap: 12px; margin-top: 8px; }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 150px 1fr 46px;
+      gap: 10px;
+      align-items: center;
+      font-size: .92rem;
+    }
+
+    .bar-track {
+      height: 12px;
+      background: rgba(255,255,255,.06);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.05);
+    }
+
+    .bar {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--pink));
+    }
+
+    .progress-card {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.06);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      transition: width .25s ease;
+    }
+
+    .progress-note {
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.5;
+    }
+
+    .question {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,.06);
+      background: rgba(255,255,255,.025);
+      margin-top: 12px;
+    }
+
+    .question-hint {
+      color: var(--yellow);
+      font-size: .92rem;
+      line-height: 1.5;
+    }
+
+    .options { display: grid; gap: 8px; }
+
+    .option {
+      width: 100%;
+      text-align: left;
+      background: #101014;
+      color: var(--text);
+      border: 1px solid rgba(255,255,255,.08);
+      padding: 12px 13px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: .94rem;
+    }
+
+    .option:hover { border-color: rgba(46,168,255,.4); }
+    .option.correct { border-color: rgba(0,255,102,.45); background: rgba(0,255,102,.10); }
+    .option.wrong { border-color: rgba(255,90,95,.45); background: rgba(255,90,95,.10); }
+
+    .answer {
+      min-height: 22px;
+      color: var(--muted);
+      font-size: .92rem;
+      line-height: 1.45;
+    }
+
+    .sidepanel {
+      padding: 20px 18px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .stat-box {
+      padding: 14px;
+      border-radius: 16px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label { color: var(--muted); font-size: .84rem; margin-bottom: 6px; }
+    .stat-value { font-size: 1.42rem; font-weight: 800; }
+    .stat-note { margin-top: 6px; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+
+    .highlight {
+      border-color: rgba(255,209,102,.22);
+      background: rgba(255,209,102,.07);
+    }
+
+    .mobile-nav { display: none; }
+    .hidden { display: none !important; }
+
+    @media (max-width: 1180px) {
+      .wrapper { grid-template-columns: 1fr; width: min(820px, 96vw); }
+      .sidebar, .sidepanel { display: none; }
+      .main { padding-bottom: 92px; }
+      .mobile-nav {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        z-index: 10;
+        background: rgba(10,10,12,.94);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 10px;
+        backdrop-filter: blur(10px);
+      }
+      .mobile-nav button {
+        background: rgba(255,255,255,.04);
+        color: var(--text);
+        border: 1px solid rgba(255,255,255,.07);
+        border-radius: 12px;
+        padding: 11px 8px;
+        font-size: .82rem;
+      }
+      .mobile-nav button.active {
+        border-color: rgba(46,168,255,.35);
+        background: rgba(46,168,255,.08);
+        color: var(--blue);
+      }
+    }
+
+    @media (max-width: 780px) {
+      .wrapper { width: 100%; margin: 0; }
+      .panel { border-radius: 0; border-left: none; border-right: none; }
+      .main { padding: 16px 14px 98px; }
+      .grid-two, .grid-three { grid-template-columns: 1fr; }
+      .event { grid-template-columns: 1fr; }
+      .event::before { display: none; }
+      .meta { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 1fr; }
+      .title { font-size: 1.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+  <div class="overlay"></div>
+
+  <div class="wrapper">
+    <aside class="panel sidebar">
+      <div class="brand">Data<span>Sec</span></div>
+      <div class="menu">
+        <button class="active" onclick="showSection('caso', this)">Caso<small>Contexto y rol detectivesco</small></button>
+        <button onclick="showSection('registros', this)">Registros<small>Fuerza bruta + accesos reales</small></button>
+        <button onclick="showSection('pistas', this)">Cómo investigar<small>Guía paso a paso</small></button>
+        <button onclick="showSection('preguntas', this)">Preguntas<small>Resolver el caso</small></button>
+      </div>
+      <div class="footer-note">
+        Grupo B · Detectives digitales.<br>
+        Ustedes <strong>no atacan</strong> el sistema: analizan pistas, comparan evidencias y reconstruyen qué pasó.
+      </div>
+    </aside>
+
+    <main class="panel main">
+      <section class="hero">
+        <div class="badge">[ GRUPO B ] INVESTIGACIÓN GUIADA</div>
+        <h1 class="title">Caso Nicki: <span style="color:var(--yellow)">¿alguien intentó meterse a su cuenta</span> y usarla desde otro lugar?</h1>
+        <p class="mission">La influencer <strong>nicki_star</strong> reportó actividad rara en su cuenta. Primero aparecieron muchos intentos de login seguidos. Después hubo un acceso exitoso y acciones sensibles desde otro país. Su trabajo es ponerse en el rol de <strong>detectives</strong>: leer registros, entender qué significa una IP de forma simple y descubrir si alguien estuvo probando muchas contraseñas hasta entrar y usar la cuenta desde lugares que no encajan con la rutina normal de Nicki.</p>
+        <div class="legend">
+          <span class="pill">🕵️ Lean el caso como investigadores</span>
+          <span class="pill">🔐 Busquen señales de fuerza bruta</span>
+          <span class="pill">🌍 Comparen países, horas y dispositivos</span>
+          <span class="pill">📱 Revisen qué se hizo dentro de la cuenta</span>
+        </div>
+      </section>
+
+      <section id="caso" class="view-section">
+        <div class="grid-two">
+          <div class="card">
+            <h2>Contexto del caso</h2>
+            <p>Nicki es una influencer con miles de seguidores. Usa la cuenta para publicar historias, responder mensajes de marcas y hablar con su equipo. Una mañana, su manager avisa que hubo movimientos raros: mensajes abiertos, ingreso a configuración y cambios en seguridad. No tienen la contraseña del atacante, solo tienen los <strong>registros del sistema</strong>.</p>
+            <div class="info-box" style="margin-top:14px;">
+              <div class="info-item"><strong>Cuenta investigada:</strong> @nicki_star</div>
+              <div class="info-item"><strong>Dispositivo habitual:</strong> iPhone 14 · Safari móvil</div>
+              <div class="info-item"><strong>Ubicación habitual:</strong> Montevideo, Uruguay</div>
+              <div class="info-item"><strong>Qué se reportó:</strong> muchos intentos de login, acceso exitoso, lectura de mensajes y revisión de seguridad</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>¿Qué es una IP? explicado simple</h2>
+            <p>Una <strong>IP</strong> es como una pista de la conexión a Internet. No es una persona ni un nombre, pero sí puede ayudar a saber <strong>desde qué red o desde qué país</strong> se conectó alguien.</p>
+            <div class="info-box" style="margin-top:14px;">
+              <div class="info-item"><strong>Ejemplo simple:</strong> así como una casa tiene dirección, un equipo conectado a Internet deja una “dirección digital”.</div>
+              <div class="info-item"><strong>¿Para qué sirve?</strong> para investigar desde dónde hubo un acceso.</div>
+              <div class="info-item"><strong>¿Alcanza sola?</strong> no. Siempre se compara con hora, país, dispositivo y acción realizada.</div>
+              <div class="info-item"><strong>Pregunta detective:</strong> ¿esa IP encaja con el comportamiento normal de Nicki o no?</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-three">
+          <div class="card">
+            <h3>Qué tienen que descubrir</h3>
+            <p>Si alguien probó contraseñas una detrás de otra hasta acertar.</p>
+          </div>
+          <div class="card">
+            <h3>Qué tienen que comparar</h3>
+            <p>País, hora, dispositivo e IP de los accesos antes y después del ingreso exitoso.</p>
+          </div>
+          <div class="card">
+            <h3>Qué tienen que explicar</h3>
+            <p>Por qué este caso parece un intento de entrar a la cuenta y usarla de una forma que no coincide con la actividad normal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="registros" class="view-section hidden">
+        <div class="card">
+          <h2>Registro 1 · Intentos de login</h2>
+          <p>Miren si encuentran relaciones entre los intentos: horario, país, IP y cómo van cambiando las contraseñas. La idea es observar el registro y pensar qué les llama la atención antes de sacar conclusiones.</p>
+          <div class="log-table-wrap" style="margin-top:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Hora</th>
+                  <th>Usuario</th>
+                  <th>Contraseña probada</th>
+                  <th>IP</th>
+                  <th>País</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="mono">10:14:03</td><td>nicki_star</td><td class="mono">1234</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:05</td><td>nicki_star</td><td class="mono">0000</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:07</td><td>nicki_star</td><td class="mono">12345</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:09</td><td>nicki_star</td><td class="mono">123456</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:11</td><td>nicki_star</td><td class="mono">password</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:13</td><td>nicki_star</td><td class="mono">nicki</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:15</td><td>nicki_star</td><td class="mono">nicki1</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:17</td><td>nicki_star</td><td class="mono">nicki12</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:19</td><td>nicki_star</td><td class="mono">nicki123</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td>Fallido</td></tr>
+                <tr><td class="mono">10:14:21</td><td>nicki_star</td><td class="mono">nicki1234</td><td class="mono">190.210.44.71</td><td>🇦🇷 Argentina</td><td><strong style="color:var(--green)">Acceso concedido</strong></td></tr>
+                <tr><td class="mono">10:18:22</td><td>nicki_star</td><td class="mono">—</td><td class="mono">8.8.8.8</td><td>🇺🇸 Estados Unidos</td><td><strong style="color:var(--blue)">Sesión activa</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Registro 2 · Qué pasó después del acceso exitoso</h2>
+          <div class="timeline">
+            <article class="event">
+              <div class="time">10:14:21</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Inicio de sesión exitoso</strong>
+                  <span class="tag alert">Sospechoso</span>
+                </div>
+                <div class="meta">
+                  <div><strong>IP:</strong> 190.210.44.71</div>
+                  <div><strong>País:</strong> 🇦🇷 Argentina</div>
+                  <div><strong>Dispositivo:</strong> Windows 11 · Chrome</div>
+                  <div><strong>Acción:</strong> ingresó a la cuenta</div>
+                </div>
+                <p class="explain">La contraseña se acertó después de varios intentos seguidos. Eso encaja con fuerza bruta: no se sabía la clave, se fue probando hasta encontrarla.</p>
+              </div>
+            </article>
+
+            <article class="event">
+              <div class="time">10:15:02</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Abrió mensajes directos</strong>
+                  <span class="tag warn">Revisar</span>
+                </div>
+                <div class="meta">
+                  <div><strong>IP:</strong> 190.210.44.71</div>
+                  <div><strong>País:</strong> 🇦🇷 Argentina</div>
+                  <div><strong>Dispositivo:</strong> Windows 11 · Chrome</div>
+                  <div><strong>Acción:</strong> leyó 8 conversaciones</div>
+                </div>
+                <p class="explain">No solo entró: buscó contenido útil. En una cuenta de influencer, abrir mensajes puede significar buscar datos de marcas, contactos o conversaciones privadas.</p>
+              </div>
+            </article>
+
+            <article class="event">
+              <div class="time">10:16:10</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Entró en configuración y seguridad</strong>
+                  <span class="tag alert">Muy sospechoso</span>
+                </div>
+                <div class="meta">
+                  <div><strong>IP:</strong> 190.210.44.71</div>
+                  <div><strong>País:</strong> 🇦🇷 Argentina</div>
+                  <div><strong>Dispositivo:</strong> Windows 11 · Chrome</div>
+                  <div><strong>Acción:</strong> abrió “Seguridad”, “Contraseña” y “Dispositivos”</div>
+                </div>
+                <p class="explain">Esto es importante: mirar el feed puede ser casual; entrar a seguridad no. Esa acción suele indicar intento de control de la cuenta.</p>
+              </div>
+            </article>
+
+            <article class="event">
+              <div class="time">10:17:20</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Hallazgo raro en una nota</strong>
+                  <span class="tag warn">Base64</span>
+                </div>
+                <div class="meta">
+                  <div><strong>Contenido:</strong> <span class="mono">bmlja2kxMjM0</span></div>
+                  <div><strong>Tipo:</strong> texto en Base64</div>
+                  <div><strong>Origen:</strong> sesión sospechosa</div>
+                  <div><strong>Acción:</strong> encontrado en un borrador</div>
+                </div>
+                <p class="explain">Comentario: Base64 no es una contraseña ni una IP. Es una forma de representar texto. Si encuentran algo así, una buena pista es intentar decodificarlo para ver si revela información útil.</p>
+              </div>
+            </article>
+
+            <article class="event">
+              <div class="time">10:19:48</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Acceso habitual de Nicki desde Uruguay</strong>
+                  <span class="tag ok">Conocido</span>
+                </div>
+                <div class="meta">
+                  <div><strong>IP:</strong> 181.45.72.19</div>
+                  <div><strong>País:</strong> 🇺🇾 Uruguay</div>
+                  <div><strong>Dispositivo:</strong> iPhone 14 · Safari móvil</div>
+                  <div><strong>Acción:</strong> abrió historias y vio notificaciones</div>
+                </div>
+                <p class="explain">Este es el comportamiento habitual: mismo país, mismo dispositivo y actividad cotidiana. Sirve como comparación.</p>
+              </div>
+            </article>
+
+            <article class="event">
+              <div class="time">10:22:03</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Intento de cerrar otras sesiones</strong>
+                  <span class="tag alert">Crítico</span>
+                </div>
+                <div class="meta">
+                  <div><strong>IP:</strong> 190.210.44.71</div>
+                  <div><strong>País:</strong> 🇦🇷 Argentina</div>
+                  <div><strong>Dispositivo:</strong> Windows 11 · Chrome</div>
+                  <div><strong>Acción:</strong> intentó cerrar sesión del iPhone habitual</div>
+                </div>
+                <p class="explain">Esto suele buscar dejar afuera a la dueña real. Ya no parece una curiosidad: parece control activo de la cuenta.</p>
+              </div>
+            </article>
+
+            <article class="event">
+              <div class="time">10:24:10</div>
+              <div class="event-body">
+                <div class="event-top">
+                  <strong>Viajero imposible detectado</strong>
+                  <span class="tag blue">Alerta automática</span>
+                </div>
+                <div class="meta">
+                  <div><strong>IPs:</strong> 190.210.44.71 / 181.45.72.19 / 8.8.8.8</div>
+                  <div><strong>Países:</strong> 🇦🇷 Argentina / 🇺🇾 Uruguay / 🇺🇸 Estados Unidos</div>
+                  <div><strong>Dispositivos:</strong> Windows / iPhone</div>
+                  <div><strong>Acción:</strong> sistema marcó acceso desde lugares incompatibles</div>
+                </div>
+                <p class="explain">En pocos minutos hubo actividad desde países distintos con equipos diferentes. No parece un viaje real: parece que más de una persona usó la cuenta casi al mismo tiempo.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="card">
+            <h2>Gráfica · cantidad de eventos por país</h2>
+            <div class="chart">
+              <div class="bar-row"><div>🇦🇷 Argentina</div><div class="bar-track"><div class="bar" style="width: 67%"></div></div><div>4</div></div>
+              <div class="bar-row"><div>🇺🇸 Estados Unidos</div><div class="bar-track"><div class="bar" style="width: 17%"></div></div><div>1</div></div>
+              <div class="bar-row"><div>🇺🇾 Uruguay</div><div class="bar-track"><div class="bar" style="width: 17%"></div></div><div>1</div></div>
+            </div>
+            <p style="margin-top:14px;">La mayor parte de la actividad rara sale desde Argentina, pero después también aparece actividad desde Estados Unidos. El uso normal conocido de la cuenta era desde Uruguay.</p>
+          </div>
+          <div class="card highlight">
+            <h2>¿Qué es fuerza bruta?</h2>
+            <p>La <strong>fuerza bruta</strong> es probar muchas contraseñas hasta que una funcione. A veces se hace con listas comunes y otras veces con pequeñas variaciones del nombre del usuario. En este caso, se nota una lógica: <strong>nicki → nicki1 → nicki12 → nicki123 → nicki1234</strong>.</p>
+            <p style="margin-top:10px;">Eso muestra que no fue azar: alguien siguió un patrón para descubrir una contraseña débil.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pistas" class="view-section hidden">
+        <div class="card">
+          <h2>Cómo investigar el caso paso a paso</h2>
+          <div class="steps">
+            <div class="step"><b>Paso 1.</b> Miren si hay muchos intentos seguidos en pocos segundos. Si aparecen muchas contraseñas una detrás de otra, eso puede señalar fuerza bruta.</div>
+            <div class="step"><b>Paso 2.</b> Comparen las contraseñas probadas. ¿Son al azar o siguen una lógica? Acá se ve que la persona prueba nombres y les va agregando números.</div>
+            <div class="step"><b>Paso 3.</b> Localicen el momento del acceso exitoso. Ese punto separa los intentos fallidos de lo que el atacante hizo después de entrar.</div>
+            <div class="step"><b>Paso 4.</b> Revisen la IP y el país. Pregúntense si coinciden con el comportamiento normal de Nicki.</div>
+            <div class="step"><b>Paso 5.</b> Miren el dispositivo. No es lo mismo un iPhone habitual que una PC nueva con Windows si la cuenta se usa siempre desde el celular.</div>
+            <div class="step"><b>Paso 6.</b> Observen la acción. Ver historias puede ser normal; entrar a seguridad, contraseña y dispositivos es mucho más delicado.</div>
+            <div class="step"><b>Paso 7.</b> Si aparece algo que parece Base64, prueben decodificarlo para ver si es una pista del caso.</div>
+            <div class="step"><b>Paso 8.</b> Herramientas como Shodan, Censys o una página de geolocalización pueden ayudar a investigar una IP.</div>
+            <div class="step"><b>Paso 9.</b> Expliquen con sus palabras por qué parece una combinación de contraseña débil + fuerza bruta + actividad desde lugares incompatibles.</div>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <div class="card">
+            <h2>Pistas para detectives</h2>
+            <div class="info-box">
+              <div class="info-item"><strong>Pista 1:</strong> si muchos intentos vienen de la misma IP y en segundos seguidos, probablemente no sea un error casual.</div>
+              <div class="info-item"><strong>Pista 2:</strong> si las contraseñas se parecen entre sí, busquen el patrón.</div>
+              <div class="info-item"><strong>Pista 3:</strong> una IP ayuda, pero el análisis mejora mucho cuando la comparan con país, dispositivo y acción.</div>
+              <div class="info-item"><strong>Pista 4:</strong> “viajero imposible” significa que la misma cuenta parece estar en dos lugares lejanos demasiado rápido.</div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>Qué podrían decir en la puesta en común</h2>
+            <p><strong>Ejemplo de respuesta:</strong> “Detectamos fuerza bruta porque hubo muchos intentos seguidos desde la misma IP y con contraseñas que seguían una lógica. El acceso exitoso fue con una contraseña débil. Después de entrar, esa sesión abrió mensajes y seguridad. Además, en pocos minutos la cuenta también tuvo actividad desde Uruguay en el dispositivo habitual, mientras que el ingreso raro era desde otro país y otra PC. También encontramos una pista en Base64 que se podía decodificar. Eso hace pensar en acceso indebido y alerta de viajero imposible.”</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="preguntas" class="view-section hidden">
+        <div class="card">
+          <h2>Preguntas para resolver el caso</h2>
+          <p>Primero elegí una opción. Si te equivocás, podés volver a intentar hasta encontrar la correcta. La idea es usar las pistas del caso y ver cómo va subiendo tu progreso.</p>
+
+          <div class="progress-card">
+            <div class="progress-top">
+              <strong>Progreso del caso</strong>
+              <span id="progressText">0 / 12 correctas · 0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-note">Cada vez que acertás una respuesta, sube la barra. Podés cambiar de opción hasta marcar la correcta.</div>
+          </div>
+
+          <div class="question" data-question-id="q1" data-correct="0">
+            <strong>1. ¿Qué señal muestra mejor que alguien fue probando contraseñas una detrás de otra?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q1', 'Correcto: hay muchos intentos seguidos desde la misma IP y las claves van cambiando de forma parecida.')">Muchos intentos seguidos desde la misma IP, con variaciones del nombre y números</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q1', 'Todavía no: abrir mensajes pasa después del acceso, pero no explica cómo lograron entrar.')">Que abrió los mensajes directos</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q1', 'Todavía no: cambiar de país llama la atención, pero por sí solo no explica los intentos de contraseña.')">Que hubo actividad desde otro país</button>
+            </div>
+            <div class="answer" id="q1"></div>
+          </div>
+
+          <div class="question" data-question-id="q2" data-correct="1">
+            <strong>2. ¿Qué contraseña parece haber funcionado?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q2', 'No todavía: esa aparece como fallida.')">nicki123</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q2', 'Sí: es la primera que figura con acceso concedido.')">nicki1234</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q2', 'No: esa nunca aparece como acceso exitoso.')">password</button>
+            </div>
+            <div class="answer" id="q2"></div>
+          </div>
+
+          <div class="question" data-question-id="q3" data-correct="1">
+            <strong>3. Después de entrar, ¿qué acción se ve más delicada?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q3', 'No es la más delicada: mirar mensajes es invasivo, pero hay algo todavía más grave.')">Leer mensajes privados</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q3', 'Correcto: entrar a seguridad y revisar dispositivos muestra intención de controlar la cuenta.')">Entrar a seguridad, contraseña y dispositivos</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q3', 'Eso puede ser normal en la dueña real de la cuenta.')">Ver historias y notificaciones</button>
+            </div>
+            <div class="answer" id="q3"></div>
+          </div>
+
+          <div class="question" data-question-id="q4" data-correct="1">
+            <strong>4. ¿Qué dato vuelve raro el caso de “viajero imposible”?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q4', 'No alcanza solo con eso: usar dos equipos distintos no siempre significa algo raro.')">Que aparezcan dos dispositivos distintos</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q4', 'Correcto: en pocos minutos la misma cuenta aparece activa desde países distintos.')">Que en poco tiempo la cuenta tenga actividad desde países diferentes</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q4', 'No: viajar mucho no explica un cambio tan rápido entre países.')">Que las influencers suelen viajar seguido</button>
+            </div>
+            <div class="answer" id="q4"></div>
+          </div>
+
+          <div class="question" data-question-id="q5" data-correct="2">
+            <strong>5. ¿Cuál era el dispositivo habitual de Nicki?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q5', 'No: ese es el equipo sospechoso del acceso raro.')">Windows 11 con Chrome</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q5', 'No: ese dispositivo no aparece como el habitual en el caso.')">Notebook con Firefox</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q5', 'Bien: el caso aclara que su uso normal era desde iPhone 14 con Safari móvil.')">iPhone 14 con Safari móvil</button>
+            </div>
+            <div class="answer" id="q5"></div>
+          </div>
+
+          <div class="question" data-question-id="q6" data-correct="0">
+            <strong>6. ¿Desde qué país se ve el uso normal conocido de la cuenta?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q6', 'Correcto: el comportamiento habitual conocido aparece desde Uruguay.')">Uruguay</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q6', 'No: Argentina aparece vinculada a la actividad rara principal.')">Argentina</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q6', 'No: Estados Unidos aparece como acceso adicional extraño, no como uso normal.')">Estados Unidos</button>
+            </div>
+            <div class="answer" id="q6"></div>
+          </div>
+
+          <div class="question" data-question-id="q7" data-correct="1">
+            <strong>7. Si tuvieras que explicarlo simple, ¿qué pasó en este caso?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q7', 'No parece solo un error: hay demasiadas señales juntas.')">Nada raro, alguien se equivocó varias veces y listo</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q7', 'Exacto: hubo varios intentos, un acceso logrado y después movimientos sospechosos en la cuenta.')">Alguien probó varias claves, logró entrar y después hizo cosas sensibles dentro de la cuenta</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q7', 'No: los registros muestran actividad suficiente como para investigar más.')">No se puede saber nada con estos datos</button>
+            </div>
+            <div class="answer" id="q7"></div>
+          </div>
+
+          <div class="question" data-question-id="q8" data-correct="0">
+            <strong>8. ¿Qué es un ataque de fuerza bruta?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q8', 'Correcto: consiste en probar muchas contraseñas hasta encontrar la correcta.')">Probar muchas contraseñas hasta encontrar la correcta</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q8', 'No: eso sería otro escenario.')">Entrar usando una contraseña robada directamente</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q8', 'No: no se trata de la IP.')">Hackear usando solo la IP</button>
+            </div>
+            <div class="answer" id="q8"></div>
+          </div>
+
+          <div class="question" data-question-id="q9" data-correct="0">
+            <strong>9. ¿Cómo podrías averiguar el país de una IP?</strong>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q9', 'Correcto: se usan herramientas como Shodan, Censys o páginas de geolocalización.')">Usando Shodan, Censys o una página de geolocalización</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q9', 'No: eso no te da información del país.')">Probando contraseñas</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q9', 'No alcanza para saber el país.')">Mirando solo el navegador</button>
+            </div>
+            <div class="answer" id="q9"></div>
+          </div>
+
+          <div class="question" data-question-id="q10" data-correct="0">
+            <strong>10. El atacante usó la IP 8.8.8.8, ¿qué país es?</strong>
+            <div class="question-hint">Pista: la respuesta anterior tiene herramientas que te pueden ayudar.</div>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q10', 'Correcto: en este caso la IP se trabaja como una pista de Estados Unidos.')">Estados Unidos</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q10', 'No coincide.')">Argentina</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q10', 'No coincide.')">Uruguay</button>
+            </div>
+            <div class="answer" id="q10"></div>
+          </div>
+
+          <div class="question" data-question-id="q11" data-correct="0">
+            <strong>11. Encontraron este texto en el sistema:</strong>
+            <div class="mono" style="color:#00ffcc;">bmlja2kxMjM0</div>
+            <div class="options">
+              <button class="option" onclick="checkAnswer(this, 0, 'q11', 'Correcto: parece estar en Base64, así que intentaría decodificarlo para ver si revela información útil.')">Parece estar en Base64, así que intentaría decodificarlo para ver si revela información útil</button>
+              <button class="option" onclick="checkAnswer(this, 1, 'q11', 'No: podría ser una pista importante para el caso.')">Lo ignoraría porque se ve raro</button>
+              <button class="option" onclick="checkAnswer(this, 2, 'q11', 'No: borrar evidencia no sería una buena decisión.')">Lo borraría enseguida</button>
+            </div>
+            <div class="answer" id="q11"></div>
+          </div>
+                <div class="question" data-question-id="q12" data-correct="1">
+        <strong>12. Ya sabés que el texto está en Base64. ¿Qué harías ahora para descubrir qué dice?</strong>
+      <div class="question-hint">
+        Probalo acá:
+        <br>
+        <a 
+          href="https://gchq.github.io/CyberChef/#recipe=From_Base64('A-Za-z0-9%2B/%3D',true,false)" 
+          target="_blank"
+          style="color:#2ea8ff; text-decoration:underline;"
+        >
+          👉 Abrir CyberChef (decodificar Base64)
+        </a>
+      </div>
+
+        <div class="options">
+          <button class="option" onclick="checkAnswer(this, 0, 'q12', 'No: ya está en Base64, no tiene sentido volver a codificarlo.')">
+            Codificarlo otra vez en Base64
+          </button>
+
+          <button class="option" onclick="checkAnswer(this, 1, 'q12', 'Correcto: lo pegás en la herramienta y lo decodificás para ver el contenido real.')">
+            Pegar el texto en la herramienta y decodificarlo
+          </button>
+
+          <button class="option" onclick="checkAnswer(this, 2, 'q12', 'No: eso te haría perder una pista importante.')">
+            Ignorarlo
+          </button>
+        </div>
+
+        <div class="answer" id="q12"></div>
+      </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="panel sidepanel">
+      <div class="stat-box">
+        <div class="stat-label">Cuenta analizada</div>
+        <div class="stat-value">@nicki_star</div>
+        <div class="stat-note">Influencer con actividad habitual en Uruguay y uso principal desde iPhone.</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Intentos de login</div>
+        <div class="stat-value">11</div>
+        <div class="stat-note">10 pruebas y 1 acceso concedido con una clave débil.</div>
+      </div>
+      <div class="stat-box highlight">
+        <div class="stat-label">Hipótesis principal</div>
+        <div class="stat-value">Fuerza bruta</div>
+        <div class="stat-note">Patrón claro de contraseñas cada vez más parecidas.</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Alerta extra</div>
+        <div class="stat-value">Actividad incompatible</div>
+        <div class="stat-note">La cuenta aparece con movimientos desde Argentina, Estados Unidos y Uruguay en muy poco tiempo.</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Pregunta guía</div>
+        <div class="stat-note">¿Qué evidencia usarían para convencer a otra persona de que este acceso no fue normal?</div>
+      </div>
+    </aside>
+  </div>
+
+  <nav class="mobile-nav">
+    <button class="active" onclick="mobileNav('caso', this)">Caso</button>
+    <button onclick="mobileNav('registros', this)">Registros</button>
+    <button onclick="mobileNav('pistas', this)">Guía</button>
+    <button onclick="mobileNav('preguntas', this)">Preguntas</button>
+  </nav>
+
+  <script>
+    function showSection(id, btn) {
+      document.querySelectorAll('.view-section').forEach(section => section.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+      document.querySelectorAll('.menu button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('.mobile-nav button').forEach(b => b.classList.remove('active'));
+      const map = { caso: 0, registros: 1, pistas: 2, preguntas: 3 };
+      const mobileBtns = document.querySelectorAll('.mobile-nav button');
+      if (mobileBtns[map[id]]) mobileBtns[map[id]].classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function mobileNav(id, btn) {
+      showSection(id);
+      document.querySelectorAll('.mobile-nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    const solvedQuestions = new Set();
+
+    function updateProgress() {
+      const total = 12;
+      const solved = solvedQuestions.size;
+      const percent = Math.round((solved / total) * 100);
+      document.getElementById('progressText').textContent = `${solved} / ${total} correctas · ${percent}%`;
+      document.getElementById('progressFill').style.width = `${percent}%`;
+    }
+
+    function checkAnswer(button, selectedIndex, targetId, text) {
+      const question = button.closest('.question');
+      const correctIndex = Number(question.dataset.correct);
+      const questionId = question.dataset.questionId;
+      const answer = document.getElementById(targetId);
+      const options = question.querySelectorAll('.option');
+
+      options.forEach(opt => opt.classList.remove('correct', 'wrong'));
+
+      if (selectedIndex === correctIndex) {
+        button.classList.add('correct');
+        answer.textContent = text;
+        answer.style.color = 'var(--green)';
+        solvedQuestions.add(questionId);
+      } else {
+        button.classList.add('wrong');
+        answer.textContent = text + ' Probá otra opción.';
+        answer.style.color = 'var(--red)';
+        solvedQuestions.delete(questionId);
+      }
+
+      updateProgress();
+    }
+
+    const canvas = document.getElementById('matrix');
+    const ctx = canvas.getContext('2d');
+    let fontSize = window.innerWidth < 680 ? 14 : 18;
+    let columns, drops;
+    const letters = '010101010001110100101010101001010101011010101001';
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      fontSize = window.innerWidth < 680 ? 14 : 18;
+      columns = Math.floor(canvas.width / fontSize);
+      drops = Array(columns).fill(1);
+    }
+
+    function drawMatrix() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00ff66';
+      ctx.font = fontSize + 'px monospace';
+      for (let i = 0; i < drops.length; i++) {
+        const text = letters.charAt(Math.floor(Math.random() * letters.length));
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      }
+    }
+
+    updateProgress();
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+    setInterval(drawMatrix, 52);
+  </script>
+</body>
+</html>
